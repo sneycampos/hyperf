@@ -106,4 +106,49 @@ class FrequencyTest extends TestCase
         $num = $frequency->frequency();
         $this->assertSame(32 / 5, $num);
     }
+
+    public function testIsLowFrequencyDoesNotRecheckEveryHitAfterInterval()
+    {
+        $frequency = new FrequencyStub();
+        $now = time();
+        $frequency->setBeginTime($now - 4);
+        $frequency->setHits([
+            $now => 100,
+            $now - 1 => 100,
+            $now - 2 => 100,
+            $now - 3 => 100,
+            $now - 4 => 100,
+        ]);
+        $frequency->setLowFrequencyTime($now - 61);
+
+        $this->assertFalse($frequency->isLowFrequency());
+        $firstCheck = $frequency->getLowFrequencyTime();
+        $this->assertSame($now, $firstCheck);
+
+        $this->assertFalse($frequency->isLowFrequency());
+        $this->assertSame($firstCheck, $frequency->getLowFrequencyTime());
+    }
+
+    public function testHitSkipsFlushWhenCurrentSecondAlreadyTracked()
+    {
+        $frequency = new FrequencyStub();
+        $now = time();
+        $frequency->setBeginTime($now - 4);
+        $frequency->setHits([
+            $now => 1,
+            $now - 1 => 10,
+            $now - 2 => 10,
+            $now - 3 => 10,
+            $now - 4 => 10,
+            $now - 20 => 99,
+        ]);
+
+        $frequency->hit();
+        $hits = $frequency->getHits();
+        $this->assertSame(2, $hits[$now]);
+        $this->assertArrayHasKey($now - 20, $hits);
+
+        $frequency->frequency();
+        $this->assertArrayNotHasKey($now - 20, $frequency->getHits());
+    }
 }

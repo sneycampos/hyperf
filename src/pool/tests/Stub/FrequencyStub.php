@@ -30,4 +30,14 @@ class FrequencyStub extends Frequency
     {
         return $this->hits;
     }
+
+    public function setLowFrequencyTime(int $time): void
+    {
+        $this->lowFrequencyTime = $time;
+    }
+
+    public function getLowFrequencyTime(): int
+    {
+        return $this->lowFrequencyTime;
+    }
 }

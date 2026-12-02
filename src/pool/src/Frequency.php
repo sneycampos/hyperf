@@ -39,11 +39,12 @@ class Frequency implements FrequencyInterface, LowFrequencyInterface
 
     public function hit(int $number = 1): bool
     {
-        $this->flush();
-
         $now = time();
-        $hit = $this->hits[$now] ?? 0;
-        $this->hits[$now] = $number + $hit;
+        if (! isset($this->hits[$now])) {
+            $this->flush();
+        }
+
+        $this->hits[$now] = ($this->hits[$now] ?? 0) + $number;
 
         return true;
     }
@@ -65,11 +66,13 @@ class Frequency implements FrequencyInterface, LowFrequencyInterface
     public function isLowFrequency(): bool
     {
         $now = time();
-        if ($this->lowFrequencyTime + $this->lowFrequencyInterval < $now && $this->frequency() < $this->lowFrequency) {
-            $this->lowFrequencyTime = $now;
-            return true;
+        if ($this->lowFrequencyTime + $this->lowFrequencyInterval >= $now) {
+            return false;
         }
-        return false;
+
+        $this->lowFrequencyTime = $now;
+
+        return $this->frequency() < $this->lowFrequency;
     }
 
     protected function flush(): void
